@@ -1,0 +1,31 @@
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: boat
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the planner page
+        run: python3 -I build.py
+      - name: Push it to the gh-pages branch, which the GitHub mirror carries to GitHub Pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REMOTE: ${{ github.server_url }}/${{ github.repository }}.git
+          SOURCE: ${{ github.sha }}
+        run: |
+          mkdir -p site
+          cp dist/wow-pad-planner.html site/index.html
+          touch site/.nojekyll
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="Gitea CI" -c user.email="ci@gitea.sthloc.vip" commit -q -m "Planner page built from $SOURCE"
+          git -c http.extraHeader="Authorization: token $TOKEN" push -q -f "$REMOTE" gh-pages
